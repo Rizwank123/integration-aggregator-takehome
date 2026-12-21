@@ -1,0 +1,82 @@
+# Default values for integration-aggregator.
+# These are overrides; secrets (OPENBAO_TOKEN, REDIRECT_URL) are injected at
+# deploy time via a Kubernetes Secret created by `make up` from local env
+# files, never committed to the repository.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/Rizwank123/integration-aggregator-takehome
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #     - ALL
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+resources: {}
+  # limits:
+  #   cpu: 100m
+  #   memory: 128Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+# OpenBao connection (set via env; token comes from a Kubernetes Secret).
+openbao:
+  url: "http://openbao:8200"
+  mount: "oauth2"
+
+# OAuth redirect/callback URL. Must match what is registered with providers.
+redirectURL: "http://localhost:8080/callback"
+
+# Comma-separated OAuth scopes.
+scopes: ""
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 2
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

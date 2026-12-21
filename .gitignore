@@ -1,0 +1,19 @@
+# Binaries
+/bin
+*.exe
+
+# Go
+*.swp
+.idea/
+.vscode/
+*.env
+.env.*
+secrets/
+unseal-keys/
+root-token.txt
+
+# OS
+.DS_Store
+
+# Build output
+dist/

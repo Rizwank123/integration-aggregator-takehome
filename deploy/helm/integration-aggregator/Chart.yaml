@@ -1,0 +1,15 @@
+apiVersion: v2
+name: integration-aggregator
+description: |
+  Integration Aggregator - an OAuth token orchestration service backed by
+  OpenBao. Registers providers, drives the consent flow, and serves access
+  tokens via an async 202/poll API. Implements no OAuth and persists no tokens;
+  OpenBao (via the oauthapp plugin) holds all client secrets and tokens.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - oauth
+  - openbao
+  - kubernetes
+  - platform-engineering

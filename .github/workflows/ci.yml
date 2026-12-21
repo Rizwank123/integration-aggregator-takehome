@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  NAMESPACE: default
+  RELEASE: integration-aggregator
+  IMAGE: ghcr.io/${{ github.repository }}:latest
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: go.sum
+
+      - name: Run tests
+        run: go test ./... && go vet ./...
+
+  e2e:
+    name: End-to-end smoke test (minikube)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up minikube
+        uses: medyagh/setup-minikube@master
+        with:
+          driver: docker
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Build and load image
+        run: |
+          make build
+          docker build -t $(IMAGE) -f docker/Dockerfile .
+          minikube image load $(IMAGE)
+
+      - name: Deploy OpenBao + service (make up)
+        env:
+          OPENBAO_TOKEN: dev-token-only
+          REDIRECT_URL: http://localhost:8080/callback
+          SCOPES: ""
+        run: |
+          make up
+
+      - name: Run E2E smoke test against local OIDC provider
+        env:
+          AGGREGATOR_URL: http://127.0.0.1:8080
+        run: |
+          ./scripts/smoke-test.sh
+
+      - name: Run performance test
+        run: |
+          make perf
+
+      - name: Upload perf report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: perf/report.txt
+
+      - name: Tear down
+        if: always()
+        run: |
+          make down || true
