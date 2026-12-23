@@ -3,20 +3,16 @@ kind: Deployment
 metadata:
   name: {{ include "integration-aggregator.fullname" . }}
   labels:
-    {{ include "integration-aggregator.labels" . }}
+    {{- include "integration-aggregator.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      {{ include "integration-aggregator.selectorLabels" . }}
+      {{- include "integration-aggregator.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
-      annotations:
-        {{ toYaml . | nindent 8 }}
-      {{- end }}
       labels:
-        {{ include "integration-aggregator.selectorLabels" . }}
+        {{- include "integration-aggregator.selectorLabels" . | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
