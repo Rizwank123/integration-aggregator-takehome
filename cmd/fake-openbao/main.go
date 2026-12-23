@@ -27,7 +27,7 @@ import (
 )
 
 type serverState struct {
-	mu     sync.Mutex
+	mu      sync.Mutex
 	servers map[string]map[string]string // server name -> config fields
 	creds   map[string]map[string]string // cred name -> {access_token, ...}
 }
