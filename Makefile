@@ -25,7 +25,7 @@ GO ?= go
 NAMESPACE ?= default
 RELEASE ?= integration-aggregator
 CHART := deploy/helm/integration-aggregator
-IMAGE := ghcr.io/Rizwank123/integration-aggregator-takehome:latest
+IMAGE := ghcr.io/rizwank123/integration-aggregator-takehome:latest
 PORT ?= 8080
 
 ENV_FILE ?= .env
@@ -150,7 +150,7 @@ service-deploy:
 	set -a; . ./$(ENV_FILE); set +a
 	$(HELM) upgrade --install $(RELEASE) $(CHART) \
 		--namespace $(NAMESPACE) --create-namespace \
-		--set image.repository=ghcr.io/Rizwank123/integration-aggregator-takehome \
+		--set image.repository=ghcr.io/rizwank123/integration-aggregator-takehome \
 		--set image.tag=latest \
 		--set openbao.url="$$OPENBAO_URL" \
 		--set openbao.mount="$$OPENBAO_MOUNT" \
