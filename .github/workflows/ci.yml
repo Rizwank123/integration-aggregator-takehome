@@ -49,14 +49,20 @@ jobs:
       - name: Build and load image
         run: |
           make build
-          docker build -t $(IMAGE) -f docker/Dockerfile .
-          minikube image load $(IMAGE)
+          docker build -t ${{ env.IMAGE }} -f docker/Dockerfile .
+          minikube image load ${{ env.IMAGE }}
+
+      - name: Create .env for CI
+        run: |
+          cat > .env <<EOF
+          OPENBAO_URL=http://localhost:8200
+          OPENBAO_MOUNT=oauth2
+          OPENBAO_TOKEN=dev-token-only
+          REDIRECT_URL=http://localhost:8080/callback
+          SCOPES=
+          EOF
 
       - name: Deploy OpenBao + service (make up)
-        env:
-          OPENBAO_TOKEN: dev-token-only
-          REDIRECT_URL: http://localhost:8080/callback
-          SCOPES: ""
         run: |
           make up
 
