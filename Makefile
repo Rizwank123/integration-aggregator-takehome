@@ -152,15 +152,21 @@ service-deploy:
 
 	@echo "    Installing/upgrading Helm chart (idempotent)"
 	set -a; . ./$(ENV_FILE); set +a
-	$(HELM) upgrade --install $(RELEASE) $(CHART) \
-		--namespace $(NAMESPACE) --create-namespace \
-		--set image.repository=ghcr.io/rizwank123/integration-aggregator-takehome \
-		--set image.tag=latest \
-		--set openbao.url="$$OPENBAO_URL" \
-		--set openbao.mount="$$OPENBAO_MOUNT" \
-		--set redirectURL="$$REDIRECT_URL" \
-		--set scopes="$$SCOPES" \
-		--wait
+	for i in $$(seq 1 5); do \
+		if $(HELM) upgrade --install $(RELEASE) $(CHART) \
+			--namespace $(NAMESPACE) --create-namespace \
+			--set image.repository=ghcr.io/rizwank123/integration-aggregator-takehome \
+			--set image.tag=latest \
+			--set openbao.url="$$OPENBAO_URL" \
+			--set openbao.mount="$$OPENBAO_MOUNT" \
+			--set redirectURL="$$REDIRECT_URL" \
+			--set scopes="$$SCOPES" \
+			--wait --timeout 300s; then \
+			break; \
+		fi; \
+		echo "    Helm install attempt $$i failed, retrying in 5s..."; \
+		sleep 5; \
+	done
 
 # ---- Performance test ----
 
