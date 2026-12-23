@@ -120,23 +120,27 @@ down:
 # ---- OpenBao plugin setup (run against port-forwarded OpenBao) ----
 
 openbao-deploy:
-	@echo "    (plugin registration scripted via OpenBao API in Makefile; see notes)"
+	@echo "    Configuring OpenBao plugin via port-forward"
 	@kubectl port-forward svc/$(OPENAO_RELEASE) 8200:8200 --namespace $(NAMESPACE) & \
-		$$!; sleep 5; \
+		PF_PID=$$!; \
+		for i in $$(seq 1 30); do \
+			if curl -sf http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; then break; fi; \
+			sleep 1; \
+		done; \
 		set -a; . ./$(ENV_FILE); set +a; \
 		# Register plugin (idempotent: ignores 'already registered' errors) \
 		curl -s -X POST http://127.0.0.1:8200/v1/sys/plugins/catalog/oauthapp \
 			-H "X-Vault-Token: $$OPENBAO_TOKEN" \
-			-d '{"command":"oauthapp","sha256":"","args":[]}' >/dev/null 2>&1 || true \
+			-d '{"command":"oauthapp","sha256":"","args":[]}' >/dev/null 2>&1 || true; \
 		# Enable secrets engine at mount path \
 		curl -s -X POST http://127.0.0.1:8200/v1/sys/mounts/oauth2 \
 			-H "X-Vault-Token: $$OPENBAO_TOKEN" \
-			-d '{"type":"oauthapp"}' >/dev/null 2>&1 || true \
+			-d '{"type":"oauthapp"}' >/dev/null 2>&1 || true; \
 		# Least-privilege policy for the service \
 		curl -s -X PUT http://127.0.0.1:8200/v1/sys/policies/aggregator \
 			-H "X-Vault-Token: $$OPENBAO_TOKEN" \
-			-d '{"path":"oauth2/*","policy":{"capabilities":["read","update","list"]}}' >/dev/null 2>&1 || true \
-		kill $$! 2>/dev/null || true
+			-d '{"path":"oauth2/*","policy":{"capabilities":["read","update","list"]}}' >/dev/null 2>&1 || true; \
+		kill $$PF_PID 2>/dev/null || true
 	@echo "    OpenBao plugin configured"
 
 # ---- Service deployment via Helm ----
