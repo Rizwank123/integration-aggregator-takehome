@@ -160,11 +160,19 @@ service-deploy:
 			--set openbao.url="$$OPENBAO_URL" \
 			--set openbao.mount="$$OPENBAO_MOUNT" \
 			--set redirectURL="$$REDIRECT_URL" \
-			--set scopes="$$SCOPES" \
-			--wait --timeout 300s; then \
+			--set scopes="$$SCOPES"; then \
 			break; \
 		fi; \
 		echo "    Helm install attempt $$i failed, retrying in 5s..."; \
+		sleep 5; \
+	done
+	@echo "    Waiting for deployment to be ready"
+	for i in $$(seq 1 12); do \
+		if $(KUBECTL) wait --for=condition=available deployment/$(RELEASE) \
+			--namespace $(NAMESPACE) --timeout=60s; then \
+			break; \
+		fi; \
+		echo "    Wait attempt $$i failed, retrying in 5s..."; \
 		sleep 5; \
 	done
 
